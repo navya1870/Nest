@@ -119,6 +119,29 @@ describe('ProjectPage Component', () => {
     })
   })
 
+  test('replaces previous results with an error when a new project search fails', async () => {
+    render(<ProjectsPage />)
+
+    expect(await screen.findByText('Project 1')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next Page' })).toBeInTheDocument()
+
+    const searchInput = screen.getByPlaceholderText('Search for projects...')
+    ;(fetchAlgoliaData as jest.Mock).mockRejectedValueOnce(new Error('Search service error'))
+    fireEvent.change(searchInput, { target: { value: 'failed search' } })
+
+    expect(await screen.findByText('Project search failed. Please try again.')).toHaveRole('alert')
+    expect(mockRouter.push).toHaveBeenCalledWith('?q=failed+search')
+    expect(screen.queryByText('Project 1')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Next Page' })).not.toBeInTheDocument()
+    expect(screen.queryByText('No projects found')).not.toBeInTheDocument()
+
+    ;(fetchAlgoliaData as jest.Mock).mockResolvedValueOnce({ hits: [], totalPages: 0 })
+    fireEvent.change(searchInput, { target: { value: 'empty search' } })
+
+    expect(await screen.findByText('No projects found')).toBeInTheDocument()
+    expect(screen.queryByText('Project search failed. Please try again.')).not.toBeInTheDocument()
+  })
+
   test('handles page change correctly', async () => {
     window.scrollTo = jest.fn()
     ;(fetchAlgoliaData as jest.Mock).mockResolvedValue({

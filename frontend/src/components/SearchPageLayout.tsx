@@ -14,6 +14,7 @@ interface SearchPageLayoutProps {
   onPageChange: (page: number) => void
   searchPlaceholder: string
   empty?: string
+  errorMessage?: string
   indexName: string
   loadingImageUrl?: string
   children?: React.ReactNode
@@ -31,6 +32,7 @@ const SearchPageLayout = ({
   onPageChange,
   searchPlaceholder,
   empty,
+  errorMessage,
   indexName,
   loadingImageUrl = '/img/spinner_light.png',
   filterChildren,
@@ -126,7 +128,11 @@ const SearchPageLayout = ({
             ))}
         </div>
       )}
-      {isLoaded ? (
+      {isLoaded && errorMessage ? (
+        <div className="text m-4 text-xl dark:text-white" role="alert">
+          {errorMessage}
+        </div>
+      ) : isLoaded ? (
         <>
           <div>
             {!inlineSort && sortChildren && totalPages !== 0 && (
