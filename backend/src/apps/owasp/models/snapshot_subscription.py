@@ -264,13 +264,16 @@ class SnapshotSubscription(models.Model):
 
         self.save()
 
-    def set_m2m_fields(self, *, project_ids=None, chapter_ids=None, committee_ids=None):
-        """Set M2M entity fields on this subscription.
+    def set_m2m_fields(
+        self, *, project_ids=None, chapter_ids=None, committee_ids=None, append=False
+    ):
+        """Update the selected entities on this subscription.
 
         Args:
-            project_ids: List of project IDs, or None to skip.
-            chapter_ids: List of chapter IDs, or None to skip.
-            committee_ids: List of committee IDs, or None to skip.
+            project_ids (list[int], optional): Project IDs to apply. Defaults to None.
+            chapter_ids (list[int], optional): Chapter IDs to apply. Defaults to None.
+            committee_ids (list[int], optional): Committee IDs to apply. Defaults to None.
+            append (bool): Preserve existing entities when adding IDs. Defaults to False.
 
         Raises:
             ValidationError: If any of the provided IDs does not exist.
@@ -280,14 +283,17 @@ class SnapshotSubscription(models.Model):
         chapters = _get_entities(Chapter, chapter_ids, "chapters")
         committees = _get_entities(Committee, committee_ids, "committees")
 
-        if projects is not None:
-            self.projects.set(projects)
-
-        if chapters is not None:
-            self.chapters.set(chapters)
-
-        if committees is not None:
-            self.committees.set(committees)
+        for relation, entities in (
+            ("projects", projects),
+            ("chapters", chapters),
+            ("committees", committees),
+        ):
+            if entities is not None:
+                manager = getattr(self, relation)
+                if append:
+                    manager.add(*entities)
+                else:
+                    manager.set(entities)
 
     @classmethod
     def check_duplicate_setup(

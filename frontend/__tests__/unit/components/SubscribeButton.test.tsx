@@ -483,7 +483,7 @@ describe('SubscribeButton', () => {
       },
     ]
 
-    test('calls update mutation when adding to existing subscription', async () => {
+    test('sends only the new project when adding to an existing subscription', async () => {
       setupMocks({ subscriptions: existingSubscriptions })
       render(<SubscribeButton {...defaultProps} />)
       fireEvent.click(screen.getByText('Subscribe'))
@@ -495,7 +495,7 @@ describe('SubscribeButton', () => {
         expect(mockUpdateMutation).toHaveBeenCalledWith({
           variables: {
             subscriptionId: 7,
-            inputData: { projectIds: [5, 42] },
+            inputData: { appendEntities: true, projectIds: [42] },
           },
         })
       })

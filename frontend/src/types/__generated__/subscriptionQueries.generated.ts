@@ -26,6 +26,7 @@ export type UnsubscribeTokenInput = {
 };
 
 export type UpdateSnapshotSubscriptionInput = {
+  appendEntities?: boolean;
   chapterIds?: Array<number> | null | undefined;
   committeeIds?: Array<number> | null | undefined;
   frequency?: string | null | undefined;

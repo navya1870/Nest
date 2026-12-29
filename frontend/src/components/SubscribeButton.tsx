@@ -140,8 +140,7 @@ export default function SubscribeButton({
   const handleAddToExisting = useCallback(() => {
     if (!selectedSubId) return
 
-    const sub = subscriptions.find((s) => s.id === selectedSubId)
-    if (!sub) return
+    if (!subscriptions.some((s) => s.id === selectedSubId)) return
 
     const subscriptionId = tryDecodeRelayId(selectedSubId)
     if (subscriptionId === null) {
@@ -149,18 +148,18 @@ export default function SubscribeButton({
       return
     }
 
-    const existingIds = (sub[m2mField] as SubscribedEntity[]).map((e) => e.id)
     const inputField = M2M_INPUT_MAP[entityType]
 
     updateSubscription({
       variables: {
         subscriptionId,
         inputData: {
-          [inputField]: [...existingIds, decodedEntityId],
+          appendEntities: true,
+          [inputField]: [decodedEntityId],
         },
       },
     })
-  }, [selectedSubId, subscriptions, m2mField, entityType, updateSubscription, decodedEntityId])
+  }, [selectedSubId, subscriptions, entityType, updateSubscription, decodedEntityId])
 
   const handleCreateNew = useCallback(() => {
     const inputField = M2M_INPUT_MAP[entityType]

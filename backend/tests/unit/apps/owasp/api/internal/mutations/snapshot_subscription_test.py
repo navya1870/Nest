@@ -253,13 +253,17 @@ class TestUpdateSnapshotSubscription:
         with patch(
             "apps.owasp.api.internal.mutations.snapshot_subscription.SnapshotSubscription.objects"
         ) as mock_objects:
-            mock_objects.get.side_effect = SnapshotSubscription.DoesNotExist
+            mock_objects.select_for_update.return_value.get.side_effect = (
+                SnapshotSubscription.DoesNotExist
+            )
             result = mutations.update_snapshot_subscription(
                 info, subscription_id=1, input_data=input_data
             )
             assert not result.ok
             assert result.message == "Subscription not found."
-            mock_objects.get.assert_called_once_with(id=1, user=info.context.request.user)
+            mock_objects.select_for_update.return_value.get.assert_called_once_with(
+                id=1, user=info.context.request.user
+            )
 
     def test_clean_validation_error(self, mutations):
         """Test update fails when clean() rejects the state."""
@@ -274,7 +278,7 @@ class TestUpdateSnapshotSubscription:
         with patch(
             "apps.owasp.api.internal.mutations.snapshot_subscription.SnapshotSubscription.objects"
         ) as mock_objects:
-            mock_objects.get.return_value = mock_sub
+            mock_objects.select_for_update.return_value.get.return_value = mock_sub
             result = mutations.update_snapshot_subscription(
                 info, subscription_id=1, input_data=input_data
             )
@@ -293,16 +297,38 @@ class TestUpdateSnapshotSubscription:
         with patch(
             "apps.owasp.api.internal.mutations.snapshot_subscription.SnapshotSubscription.objects"
         ) as mock_objects:
-            mock_objects.get.return_value = mock_sub
+            mock_objects.select_for_update.return_value.get.return_value = mock_sub
             result = mutations.update_snapshot_subscription(
                 info, subscription_id=1, input_data=input_data
             )
             assert result.ok
             assert result.message == "Subscription updated successfully."
-            mock_objects.get.assert_called_once_with(id=1, user=info.context.request.user)
+            mock_objects.select_for_update.return_value.get.assert_called_once_with(
+                id=1, user=info.context.request.user
+            )
             mock_sub.update.assert_called_once()
-            mock_sub.set_m2m_fields.assert_called_once()
+            mock_sub.set_m2m_fields.assert_called_once_with(
+                project_ids=None, chapter_ids=None, committee_ids=None, append=False
+            )
             mock_sub.clean.assert_called_once()
+
+    def test_appends_entities(self, mutations):
+        """Pass additive project selections to the model."""
+        mock_sub = MagicMock(spec=SnapshotSubscription)
+        with patch(
+            "apps.owasp.api.internal.mutations.snapshot_subscription.SnapshotSubscription.objects"
+        ) as mock_objects:
+            mock_objects.select_for_update.return_value.get.return_value = mock_sub
+            result = mutations.update_snapshot_subscription(
+                mock_info(),
+                subscription_id=1,
+                input_data=UpdateSnapshotSubscriptionInput(project_ids=[2], append_entities=True),
+            )
+
+        assert result.ok
+        mock_sub.set_m2m_fields.assert_called_once_with(
+            project_ids=[2], chapter_ids=None, committee_ids=None, append=True
+        )
 
     def test_duplicate_setup_rejected(self, mutations):
         """Test update rolls back when duplicate setup detected."""
@@ -315,7 +341,7 @@ class TestUpdateSnapshotSubscription:
         with patch(
             "apps.owasp.api.internal.mutations.snapshot_subscription.SnapshotSubscription.objects"
         ) as mock_objects:
-            mock_objects.get.return_value = mock_sub
+            mock_objects.select_for_update.return_value.get.return_value = mock_sub
             result = mutations.update_snapshot_subscription(
                 info, subscription_id=1, input_data=input_data
             )
@@ -333,7 +359,7 @@ class TestUpdateSnapshotSubscription:
         with patch(
             "apps.owasp.api.internal.mutations.snapshot_subscription.SnapshotSubscription.objects"
         ) as mock_objects:
-            mock_objects.get.return_value = mock_sub
+            mock_objects.select_for_update.return_value.get.return_value = mock_sub
             result = mutations.update_snapshot_subscription(
                 info, subscription_id=1, input_data=input_data
             )
@@ -364,7 +390,7 @@ class TestUpdateSnapshotSubscription:
         with patch(
             "apps.owasp.api.internal.mutations.snapshot_subscription.SnapshotSubscription.objects"
         ) as mock_objects:
-            mock_objects.get.return_value = mock_sub
+            mock_objects.select_for_update.return_value.get.return_value = mock_sub
             result = mutations.update_snapshot_subscription(
                 info, subscription_id=1, input_data=input_data
             )
@@ -396,7 +422,7 @@ class TestUpdateSnapshotSubscription:
         with patch(
             "apps.owasp.api.internal.mutations.snapshot_subscription.SnapshotSubscription.objects"
         ) as mock_objects:
-            mock_objects.get.return_value = mock_sub
+            mock_objects.select_for_update.return_value.get.return_value = mock_sub
             result = mutations.update_snapshot_subscription(
                 info, subscription_id=1, input_data=input_data
             )

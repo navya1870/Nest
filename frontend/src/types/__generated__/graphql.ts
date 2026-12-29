@@ -1436,6 +1436,7 @@ export type UpdateProgramStatusInput = {
 };
 
 export type UpdateSnapshotSubscriptionInput = {
+  appendEntities?: Scalars['Boolean']['input'];
   chapterIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   committeeIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   frequency?: InputMaybe<Scalars['String']['input']>;

@@ -495,6 +495,21 @@ class TestSetM2mFields:
         sub.committees.set.assert_not_called()
 
     @patch("apps.owasp.models.snapshot_subscription.Project.objects")
+    def test_appends_projects_across_updates(self, mock_project_objects):
+        """Preserve existing projects and earlier additions across updates."""
+        sub = MagicMock(spec=SnapshotSubscription)
+        saved_projects = {1}
+        sub.projects.add.side_effect = lambda *ids: saved_projects.update(ids)
+        mock_project_objects.filter.side_effect = lambda *, pk__in: pk__in
+
+        SnapshotSubscription.set_m2m_fields(sub, project_ids=[2], append=True)
+        SnapshotSubscription.set_m2m_fields(sub, project_ids=[3], append=True)
+        SnapshotSubscription.set_m2m_fields(sub, project_ids=[2], append=True)
+
+        assert saved_projects == {1, 2, 3}
+        sub.projects.set.assert_not_called()
+
+    @patch("apps.owasp.models.snapshot_subscription.Project.objects")
     def test_ignores_duplicate_ids(self, mock_project_objects):
         """Test repeated IDs are not treated as missing entities."""
         sub = MagicMock(spec=SnapshotSubscription)

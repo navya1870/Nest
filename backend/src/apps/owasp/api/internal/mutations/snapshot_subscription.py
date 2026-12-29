@@ -83,6 +83,7 @@ class UpdateSubscriptionPydanticInput(pydantic.BaseModel):
     project_ids: list[int] | None = None
     chapter_ids: list[int] | None = None
     committee_ids: list[int] | None = None
+    append_entities: bool = False
 
     @pydantic.field_validator("name")
     @classmethod
@@ -249,18 +250,6 @@ class SnapshotSubscriptionMutations:
         validated = input_data.validated_data  # type: ignore[attr-defined]
         user = info.context.request.user
 
-        try:
-            subscription = SnapshotSubscription.objects.get(
-                id=subscription_id,
-                user=user,
-            )
-        except SnapshotSubscription.DoesNotExist:
-            return SnapshotSubscriptionResult(
-                ok=False,
-                code="NOT_FOUND",
-                message="Subscription not found.",
-            )
-
         update_kwargs = {}
         for field in (
             "include_chapters",
@@ -278,6 +267,10 @@ class SnapshotSubscriptionMutations:
 
         try:
             with transaction.atomic():
+                subscription = SnapshotSubscription.objects.select_for_update().get(
+                    id=subscription_id,
+                    user=user,
+                )
                 subscription.update(
                     frequency=validated.frequency,
                     name=validated.name,
@@ -288,12 +281,19 @@ class SnapshotSubscriptionMutations:
                     project_ids=validated.project_ids,
                     chapter_ids=validated.chapter_ids,
                     committee_ids=validated.committee_ids,
+                    append=validated.append_entities,
                 )
 
                 subscription.clean()
 
                 subscription.validate_unique_setup()
 
+        except SnapshotSubscription.DoesNotExist:
+            return SnapshotSubscriptionResult(
+                ok=False,
+                code="NOT_FOUND",
+                message="Subscription not found.",
+            )
         except IntegrityError:
             return SnapshotSubscriptionResult(
                 ok=False,
