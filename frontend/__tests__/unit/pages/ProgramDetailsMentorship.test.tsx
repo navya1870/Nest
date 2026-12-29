@@ -135,6 +135,17 @@ describe('ProgramDetailsPage', () => {
     })
   })
 
+  test('renders a loading error when the program query fails', () => {
+    ;(useQuery as unknown as jest.Mock).mockReturnValue({
+      loading: false,
+      error: new Error('Response not successful: Received status code 503'),
+    })
+
+    render(<ProgramDetailsPage />)
+
+    expect(screen.getByText('Error Loading Program')).toBeInTheDocument()
+  })
+
   test('renders 404 if no program found', async () => {
     ;(useQuery as unknown as jest.Mock).mockReturnValue({
       loading: false,

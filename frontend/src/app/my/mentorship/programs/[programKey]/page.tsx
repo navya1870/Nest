@@ -116,6 +116,16 @@ const ProgramDetailsPage = () => {
 
   if (isLoading && !data) return <LoadingSpinner />
 
+  if (queryError) {
+    return (
+      <ErrorDisplay
+        statusCode={500}
+        title="Error Loading Program"
+        message="Unable to load the program. Please try again later."
+      />
+    )
+  }
+
   if (!program && !isLoading) {
     return (
       <ErrorDisplay

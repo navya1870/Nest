@@ -108,15 +108,14 @@ describe('ModuleDetailsPage', () => {
     expect(container.innerHTML).toContain('LoadingSpinner')
   })
 
-  it('calls error handler on GraphQL error', async () => {
+  it('shows a loading error and calls the error handler when the module query fails', () => {
     const error = new Error('Query failed')
     mockUseQuery.mockReturnValue({ error, loading: false })
 
     render(<ModuleDetailsPage />)
 
-    await waitFor(() => {
-      expect(handleAppError).toHaveBeenCalledWith(error)
-    })
+    expect(screen.getByText('Error Loading Module')).toBeInTheDocument()
+    expect(handleAppError).toHaveBeenCalledWith(error)
   })
 
   it('shows access denied when GraphQL error has FORBIDDEN extension', async () => {

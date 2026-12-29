@@ -60,6 +60,16 @@ const ModuleDetailsPage = () => {
 
   if (isLoading && !mentorshipModule) return <LoadingSpinner />
 
+  if (error) {
+    return (
+      <ErrorDisplay
+        statusCode={500}
+        title="Error Loading Module"
+        message="Unable to load the module. Please try again later."
+      />
+    )
+  }
+
   if (!mentorshipModule) {
     return (
       <ErrorDisplay
